@@ -135,9 +135,15 @@
   function writeRemovedHint(removed) {
     try { window.localStorage.setItem(ADS_REMOVED_HINT_KEY, removed ? '1' : '0'); } catch (e) { /* ignore */ }
   }
+  // 自前の広告枠(#adSlot)を持つページは、body を縮めない代わりに html.ads-slot を付け外しする。
+  // （横画面のレイアウトが「広告が出ている間だけ枠を確保する」ために使う。縦画面のCSSは使っていない）
+  var hasOwnAdSlot = !!document.getElementById('adSlot');
   function setGameReserve(on) {
-    if (!isGamePage) return;
-    document.documentElement.classList.toggle('ads-game', !!on);
+    if (isGamePage) {
+      document.documentElement.classList.toggle('ads-game', !!on);
+    } else if (hasOwnAdSlot) {
+      document.documentElement.classList.toggle('ads-slot', !!on);
+    }
   }
 
   // 前回、実際に表示されたバナーの高さを覚えておき、ページを開いた直後から、その高さで枠を確保する。
@@ -160,6 +166,9 @@
       'padding-bottom:8px !important;}';
     document.head.appendChild(st);
     // 課金済みでなければ、広告の読み込みを待たずに最初から枠を確保して、画面のガタつきを防ぐ
+    setGameReserve(!readRemovedHint());
+  } else if (hasOwnAdSlot) {
+    // 自前の広告枠を持つページも、課金済みでなければ最初から「広告あり」にしておく
     setGameReserve(!readRemovedHint());
   }
 
