@@ -133,13 +133,13 @@ workflows:
           else
             npx cap sync ios
           fi
-      - name: アプリバージョンを1.1に設定
+      - name: アプリバージョンを1.2に設定
         script: |
           PBX=ios/App/App.xcodeproj/project.pbxproj
-          sed -i '' 's/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = 1.1;/g' "$PBX"
+          sed -i '' 's/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = 1.2;/g' "$PBX"
           grep -n "MARKETING_VERSION" "$PBX"
-          if ! grep -q "MARKETING_VERSION = 1.1;" "$PBX"; then
-            echo "❌ MARKETING_VERSION を1.1に設定できませんでした。"
+          if ! grep -q "MARKETING_VERSION = 1.2;" "$PBX"; then
+            echo "❌ MARKETING_VERSION を1.2に設定できませんでした。"
             exit 1
           fi
       - name: 最低対応iOSバージョンを15.0に引き上げ(OneSignal対応)
