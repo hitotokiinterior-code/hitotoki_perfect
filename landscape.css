@@ -245,9 +245,9 @@ html.ads-game {
      （各ページの <body data-game="..."> で対象を絞る）
      ======================================================= */
 
-  /* ---- ウサギと猟犬：画面中央寄せだと上下が切れるので、上詰め＋スクロール可に ---- */
+  /* ---- ウサギと猟犬：画面の中央に。万一はみ出してもスクロールできるようにしておく ---- */
   body[data-game="rabbit_and_hounds"] #screen-mode {
-    justify-content: flex-start;
+    justify-content: center;
     overflow-y: auto;
     padding: 8px 0 6px;
     box-sizing: border-box;
@@ -364,6 +364,13 @@ html.ads-game {
     padding: 12px;
   }
 
+  /* ---- 四目並べ・ミニ将棋：モード選択が上に寄っていたので、画面の中央に ---- */
+  body[data-game="connect_four"] .app,
+  body[data-game="mini_shogi"] .app {
+    height: 100%;
+    justify-content: center;
+  }
+
   /* ---- 四目並べ ----
      既存の横画面ルール（connect_four.html 内）は盤面を vh 基準で決めていて、
      広告バナー分の高さを考えていないため、下側が広告に隠れていた。
@@ -408,8 +415,8 @@ html.ads-game {
 
   /* ---- ミニ将棋：盤面を「使える高さ」基準に。ボタン類は広告の上へ ---- */
   body[data-game="mini_shogi"] .board {
-    width:  min(calc(var(--land-avail-h) - 34px), 56vw);
-    height: min(calc(var(--land-avail-h) - 34px), 56vw);
+    width:  min(calc(var(--land-avail-h) - 46px), 56vw);
+    height: min(calc(var(--land-avail-h) - 46px), 56vw);
   }
   body[data-game="mini_shogi"] .undo-btn-seat-bottom-left,
   body[data-game="mini_shogi"] #controlsWrap {
@@ -595,6 +602,14 @@ html.ads-game {
   html.ads-slot body[data-game="dots_and_boxes"] { --db-ad: calc(var(--ad-h) + env(safe-area-inset-bottom, 0px)); }
   html:not(.ads-slot) #adSlot { display: none; }
   body[data-game="dots_and_boxes"] .menu-screen { padding-bottom: calc(var(--db-ad) + 8px); }
+  /* モード選択：縦の中央に（.hidden のときは既存の display:none を邪魔しない） */
+  body[data-game="dots_and_boxes"] .menu-screen:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 100dvh;
+  }
   body[data-game="dots_and_boxes"] #gameScreen:not(.hidden) {
     --db-h: calc(100dvh - var(--db-ad) - 24px);
     display: grid;

@@ -175,8 +175,12 @@
   // 下部ナビ(#bottomNav)があるページ(=ホーム)では、バナーをナビの真上に浮かせる。
   // バナーはセーフエリア下端から margin 分だけ上に置かれるので、ナビ本体の高さ(--nav-h)を渡す。
   // ゲーム画面などナビが無いページは従来どおり margin 0(画面最下部)。
+  // 横向き（画面の高さが低い）のホームは、下部ナビを隠してバナーを見やすくする（landscape-home.css）。
+  // ナビが無いので、バナーも画面最下部（margin 0）に置く。
+  var landscapeQuery = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 600px)') : null;
   function getBannerMargin() {
     if (!document.getElementById('bottomNav')) return 0;
+    if (landscapeQuery && landscapeQuery.matches) return 0;
     var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'));
     return Math.round(isNaN(navH) ? 60 : navH);
   }
@@ -213,6 +217,23 @@
       dbgFlush('showBanner失敗');
       setGameReserve(false);
     }
+  }
+
+  // 向きが変わったら、バナーを置き直す（margin はバナーを出す時点でしか指定できないため）。
+  // ナビがあるページ（ホーム）だけが対象。ゲーム画面は縦横とも margin 0 なので何もしない。
+  async function repositionBanner() {
+    if (!bannerShown || !document.getElementById('bottomNav')) return;
+    try {
+      await AdMob.removeBanner();
+    } catch (e) {
+      try { await AdMob.hideBanner(); } catch (e2) { /* ignore */ }
+    }
+    bannerShown = false;
+    await showTheBanner();
+  }
+  if (landscapeQuery) {
+    if (landscapeQuery.addEventListener) landscapeQuery.addEventListener('change', repositionBanner);
+    else if (landscapeQuery.addListener) landscapeQuery.addListener(repositionBanner);
   }
 
   async function hideTheBanner() {
