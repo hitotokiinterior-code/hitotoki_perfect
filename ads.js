@@ -146,15 +146,28 @@
     }
   }
 
+  // 横向き（画面の高さが低い）かどうか。landscape.css / landscape-home.css と同じ条件。
+  var landscapeQuery = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 600px)') : null;
+  function isLandscapeNow() { return !!(landscapeQuery && landscapeQuery.matches); }
+
   // 前回、実際に表示されたバナーの高さを覚えておき、ページを開いた直後から、その高さで枠を確保する。
   // （既定の60pxと実際の高さが違うと、バナーの読み込み後に、画面が数pxずれて見えるため）
+  // アダプティブバナーの高さは画面の幅で変わるので、縦と横は別々に覚える。
+  // （1つだけ覚えると、横で測った高さが縦に戻ってもそのまま残り、枠がずれてしまう）
   var ADS_H_KEY = 'hitotoki_ad_h';
-  try {
-    var savedAdH = parseInt(window.localStorage.getItem(ADS_H_KEY) || '', 10);
-    if (savedAdH >= 30 && savedAdH <= 150) {
-      document.documentElement.style.setProperty('--ad-h', savedAdH + 'px');
-    }
-  } catch (e) { /* ignore */ }
+  function adHKey() { return ADS_H_KEY + (isLandscapeNow() ? '_l' : '_p'); }
+  function applySavedAdH() {
+    try {
+      var v = parseInt(window.localStorage.getItem(adHKey()) || '', 10);
+      if (v >= 30 && v <= 150) {
+        document.documentElement.style.setProperty('--ad-h', v + 'px');
+      } else {
+        // その向きではまだ測っていない → CSSの既定値（60px）に戻す
+        document.documentElement.style.removeProperty('--ad-h');
+      }
+    } catch (e) { /* ignore */ }
+  }
+  applySavedAdH();
 
   if (isGamePage) {
     var st = document.createElement('style');
@@ -177,7 +190,6 @@
   // ゲーム画面などナビが無いページは従来どおり margin 0(画面最下部)。
   // 横向き（画面の高さが低い）のホームは、下部ナビを隠してバナーを見やすくする（landscape-home.css）。
   // ナビが無いので、バナーも画面最下部（margin 0）に置く。
-  var landscapeQuery = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 600px)') : null;
   function getBannerMargin() {
     if (!document.getElementById('bottomNav')) return 0;
     if (landscapeQuery && landscapeQuery.matches) return 0;
@@ -191,7 +203,7 @@
     if (info && info.height > 0) {
       var realH = Math.ceil(info.height);
       document.documentElement.style.setProperty('--ad-h', realH + 'px');
-      try { window.localStorage.setItem(ADS_H_KEY, String(realH)); } catch (e) { /* ignore */ }
+      try { window.localStorage.setItem(adHKey(), String(realH)); } catch (e) { /* ignore */ }
       window.dispatchEvent(new Event('resize')); // 一覧の高さなどを再計算させる
     }
   });
@@ -219,17 +231,28 @@
     }
   }
 
-  // 向きが変わったら、バナーを置き直す（margin はバナーを出す時点でしか指定できないため）。
-  // ナビがあるページ（ホーム）だけが対象。ゲーム画面は縦横とも margin 0 なので何もしない。
+  // 向きが変わったら、
+  //   1. その向きで最後に測ったバナーの高さ（--ad-h）に切り替え、
+  //   2. バナーを置き直す。
+  // バナーの margin は「出す時点」でしか決められず、アダプティブバナーの高さも
+  // 向きで変わるので、置き直さないと、枠と実際のバナーがずれたままになる。
+  var repositioning = false;
   async function repositionBanner() {
-    if (!bannerShown || !document.getElementById('bottomNav')) return;
+    applySavedAdH();
+    window.dispatchEvent(new Event('resize'));   // 一覧や盤面の高さを再計算させる
+    if (!bannerShown || repositioning) return;
+    repositioning = true;
     try {
-      await AdMob.removeBanner();
-    } catch (e) {
-      try { await AdMob.hideBanner(); } catch (e2) { /* ignore */ }
+      try {
+        await AdMob.removeBanner();
+      } catch (e) {
+        try { await AdMob.hideBanner(); } catch (e2) { /* ignore */ }
+      }
+      bannerShown = false;
+      await showTheBanner();
+    } finally {
+      repositioning = false;
     }
-    bannerShown = false;
-    await showTheBanner();
   }
   if (landscapeQuery) {
     if (landscapeQuery.addEventListener) landscapeQuery.addEventListener('change', repositionBanner);
